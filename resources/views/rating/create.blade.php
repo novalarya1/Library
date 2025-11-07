@@ -1,80 +1,120 @@
 @extends('app.app')
 
 @section('content')
-<div class="d-flex justify-content-between align-items-center mb-4">
-    <h2 class="fw-bold text-dark">⭐ Give Book Rating</h2>
+<div class="card shadow-sm">
+    <div class="card-body">
+        <h4 class="card-title mb-3">Rate a Book</h4>
+
+        @if(session('success'))
+            <div class="alert alert-success alert-dismissible fade show" role="alert">
+                🎉 <strong>Success!</strong> {{ session('success') }}
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+        @endif
+
+        @if($errors->any())
+            <div class="alert alert-danger">
+                <ul class="mb-0">
+                    @foreach($errors->all() as $error)
+                        <li>⚠️ {{ $error }}</li>
+                    @endforeach
+                </ul>
+            </div>
+        @endif
+
+        <form action="{{ route('rating.store') }}" method="POST">
+            @csrf
+
+            {{-- Select Author --}}
+            <div class="mb-3">
+                <label for="author_id" class="form-label fw-bold">Select Author</label>
+                <select name="author_id" id="author_id" class="form-select" required>
+                    <option value="">Choose author</option>
+                    @foreach($authors as $author)
+                        <option value="{{ $author->id }}">{{ $author->name }}</option>
+                    @endforeach
+                </select>
+            </div>
+
+            {{-- Select Book --}}
+            <div class="mb-3">
+                <label for="book_id" class="form-label fw-bold">Select Book</label>
+                <select id="book_id" name="book_id" class="form-select" required disabled>
+                    <option value="">Select author first...</option>
+                </select>
+            </div>
+
+            {{-- Select User (Simulasi tanpa login) --}}
+            <div class="mb-3">
+                <label for="user_id" class="form-label fw-semibold">🙋‍♂ User</label>
+                <select id="user_id" name="user_id" class="form-select" required>
+                    <option value="">Select User</option>
+                    @for ($i = 1; $i <= 5000; $i++)
+                        <option value="{{ $i }}" {{ old('user_id') == $i ? 'selected' : '' }}>
+                            User {{ $i }}
+                        </option>
+                    @endfor
+                </select>
+                <div class="form-text">* Simulasi user dari 1–5000</div>
+            </div>
+
+            {{-- Rating --}}
+            <div class="mb-3">
+                <label for="score" class="form-label fw-bold">Rating</label>
+                <select name="score" id="score" class="form-select" required>
+                    <option value="">Choose rating</option>
+                    @for($i = 1; $i <= 10; $i++)
+                        <option value="{{ $i }}">{{ $i }}</option>
+                    @endfor
+                </select>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Submit Rating</button>
+        </form>
+    </div>
 </div>
-
-@if(session('success'))
-<div class="alert alert-success">{{ session('success') }}</div>
-@endif
-@if($errors->any())
-<div class="alert alert-danger">
-    <ul class="mb-0">
-        @foreach($errors->all() as $error)
-            <li>{{ $error }}</li>
-        @endforeach
-    </ul>
-</div>
-@endif
-
-<form method="POST" action="{{ route('rating.store') }}" class="card shadow-sm p-4 border-0">
-    @csrf
-
-    <div class="mb-3">
-        <label for="author_id" class="form-label fw-bold">Select Author</label>
-        <select name="author_id" id="author_id" class="form-select" required>
-            <option value="">Choose an author</option>
-            @foreach($authors as $author)
-                <option value="{{ $author->id }}">{{ $author->name }}</option>
-            @endforeach
-        </select>
-    </div>
-
-    <div class="mb-3">
-        <label for="book_id" class="form-label fw-bold">Select Book</label>
-        <select name="book_id" id="book_id" class="form-select" required>
-            <option value="">Choose book</option>
-            @foreach($books as $book)
-                <option value="{{ $book->id }}" data-author="{{ $book->author_id }}">
-                    {{ $book->title }}
-                </option>
-            @endforeach
-        </select>
-        <small class="text-muted">* Only books by the selected author will be valid.</small>
-    </div>
-
-    <div class="mb-3">
-        <label for="score" class="form-label fw-bold">Score (1-10)</label>
-        <select name="score" id="score" class="form-select" required>
-            @for($i=1; $i<=10; $i++)
-                <option value="{{ $i }}">{{ $i }}</option>
-            @endfor
-        </select>
-    </div>
-
-    <div class="mb-3">
-        <label for="user_name" class="form-label fw-bold">Your Name</label>
-        <input type="text" name="user_name" id="user_name" class="form-control" placeholder="Enter your name" required>
-    </div>
-
-    <div class="text-end">
-        <button type="submit" class="btn btn-dark px-4">
-            <i class="fa fa-paper-plane"></i> Submit Rating
-        </button>
-    </div>
-</form>
+@endsection
 
 @push('scripts')
 <script>
-    document.getElementById('author_id').addEventListener('change', function() {
+document.addEventListener('DOMContentLoaded', function () {
+    const authorSelect = document.getElementById('author_id');
+    const bookSelect = document.getElementById('book_id');
+
+    authorSelect.addEventListener('change', async function () {
         const authorId = this.value;
-        document.querySelectorAll('#book_id option').forEach(opt => {
-            if (!opt.value) return;
-            opt.hidden = authorId && opt.dataset.author !== authorId;
-        });
-        document.getElementById('book_id').value = '';
+
+        bookSelect.innerHTML = '<option value="">Loading books...</option>';
+        bookSelect.disabled = true;
+
+        if (!authorId) {
+            bookSelect.innerHTML = '<option value="">Select author first...</option>';
+            return;
+        }
+
+        try {
+            const response = await fetch(`/api/author/${authorId}/books`);
+            const result = await response.json();
+
+            bookSelect.innerHTML = '';
+
+            if (response.ok && Array.isArray(result.data) && result.data.length > 0) {
+                bookSelect.innerHTML = '<option value="">Choose book</option>';
+                result.data.forEach(book => {
+                    const opt = document.createElement('option');
+                    opt.value = book.id;
+                    opt.textContent = book.title;
+                    bookSelect.appendChild(opt);
+                });
+                bookSelect.disabled = false;
+            } else {
+                bookSelect.innerHTML = '<option value="">No books found for this author</option>';
+            }
+        } catch (error) {
+            console.error('Error fetching books:', error);
+            bookSelect.innerHTML = '<option value="">Failed to load books. Please try again.</option>';
+        }
     });
+});
 </script>
 @endpush
-@endsection

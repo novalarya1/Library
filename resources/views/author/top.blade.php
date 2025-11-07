@@ -31,8 +31,6 @@
                     <th>#</th>
                     <th>Author</th>
                     <th>Total Ratings (score > 5)</th>
-                    <th>Best Book</th>
-                    <th>Worst Book</th>
                 </tr>
             </thead>
             <tbody>
@@ -41,8 +39,6 @@
                     <td>{{ $index + 1 }}</td>
                     <td class="fw-bold">{{ $author->name }}</td>
                     <td>{{ $author->total_ratings }}</td>
-                    <td>{{ $author->best_book ?? '-' }}</td>
-                    <td>{{ $author->worst_book ?? '-' }}</td>
                 </tr>
                 @endforeach
             </tbody>
@@ -79,7 +75,7 @@
                     <th>#</th>
                     <th>Author</th>
                     <th>Trending Score</th>
-                    <th>Change (Last 30d vs Previous 30d)</th>
+                    <th>Change (Last 7d vs Previous 7d)</th>
                 </tr>
             </thead>
             <tbody>

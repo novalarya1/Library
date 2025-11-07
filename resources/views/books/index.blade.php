@@ -33,18 +33,33 @@
             </select>
         </div>
 
+        <!-- Availability Status -->
         <div class="col-md-2">
-            <select name="sort" class="form-select">
-                <option value="">Sort by Rating</option>
-                <option value="alpha" {{ request('sort') == 'alpha' ? 'selected' : '' }}>Alphabetical</option>
-                <option value="recent" {{ request('sort') == 'recent' ? 'selected' : '' }}>Most Recent</option>
-                <option value="votes" {{ request('sort') == 'votes' ? 'selected' : '' }}>Most Rated</option>
+            <select name="status" class="form-select">
+                <option value="">All Statuses</option>
+                @foreach($statuses as $key => $label)
+                    <option value="{{ $key }}" {{ request('status') == $key ? 'selected' : '' }}>
+                        {{ $label }}
+                    </option>
+                @endforeach
             </select>
         </div>
 
-        <div class="col-md-3 text-end">
-            <button type="submit" class="btn btn-dark px-4">
-                <i class="fa fa-search"></i> Filter
+        <!-- Store Location -->
+        <div class="col-md-2">
+            <select name="location" class="form-select">
+                <option value="">All Locations</option>
+                @foreach($locations as $loc)
+                    <option value="{{ $loc }}" {{ request('location') == $loc ? 'selected' : '' }}>
+                        {{ $loc }}
+                    </option>
+                @endforeach
+            </select>
+        </div>
+
+        <div class="col-md-1 text-end">
+            <button type="submit" class="btn btn-dark px-3">
+                <i class="fa fa-search"></i>
             </button>
         </div>
     </form>
@@ -71,6 +86,14 @@
                             <p class="text-warning mb-0">
                                 ⭐ {{ number_format($book->ratings_avg_score ?? 0, 1) }} / 10  
                                 <small class="text-muted">({{ $book->ratings_count }} votes)</small>
+
+                                @if($book->trend === 'up')
+                                    <span class="text-success">↑ Trending</span>
+                                @elseif($book->trend === 'down')
+                                    <span class="text-danger">↓ Falling</span>
+                                @else
+                                    <span class="text-secondary">→ Stable</span>
+                                @endif
                             </p>
                         </div>
                     </div>

@@ -11,9 +11,12 @@ class Book extends Model
 
     protected $fillable = [
         'title',
+        'slug',
         'author_id',
         'category_id',
         'published_year',
+        'availability_status',
+        'store_location',
         'price',
         'description',
     ];
@@ -31,5 +34,16 @@ class Book extends Model
     public function ratings()
     {
         return $this->hasMany(Rating::class);
+    }
+
+    public function recentRatings($days = 7)
+    {
+        return $this->ratings()
+                    ->where('created_at', '>=', now()->subDays($days));
+    }
+
+    public function averageRecentRating($days = 7)
+    {
+        return $this->recentRatings($days)->avg('score') ?? 0;
     }
 }

@@ -14,10 +14,13 @@ return new class extends Migration
         Schema::create('books', function (Blueprint $table) {
             $table->id();
             $table->string('title');
-            $table->string('slug')->unique(); // ✅ tambahkan slug
+            $table->string('slug')->unique();
             $table->foreignId('author_id')->constrained()->cascadeOnDelete();
             $table->foreignId('category_id')->constrained('book_categories')->cascadeOnDelete();
             $table->year('published_year')->nullable();
+            $table->enum('availability_status', ['available', 'rented', 'reserved'])
+                  ->default('available');
+            $table->string('store_location')->nullable();
             $table->integer('price');
             $table->text('description')->nullable();
             $table->timestamps();

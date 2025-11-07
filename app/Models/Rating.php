@@ -14,4 +14,13 @@ class Rating extends Model
         'user_id',
         'score',
     ];
+
+    protected $attributes = [
+        'user_id' => null,
+    ];
+
+    public function book()
+    {
+        return $this->belongsTo(Book::class);
+    }
 }

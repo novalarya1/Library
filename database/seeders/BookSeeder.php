@@ -4,7 +4,6 @@ namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Str;
 use App\Models\Author;
 use App\Models\BookCategory;
@@ -14,24 +13,19 @@ class BookSeeder extends Seeder
 {
     public function run(): void
     {
-        $this->command->info("🧹 Membersihkan cache sebelum seeding Books...");
-        Artisan::call('optimize:clear');
-
         $faker = Faker::create();
-        $total = 100000; // total data
-        $batchSize = 5000; // jumlah insert per batch
-        $batches = ceil($total / $batchSize);
-
-        $this->command->info("⚡ Memulai seeding {$total} Books dalam {$batches} batch...");
 
         $authorIds = Author::pluck('id')->toArray();
         $categoryIds = BookCategory::pluck('id')->toArray();
 
-        $this->command->info("✍️  Total Author: " . count($authorIds) . " | 📂 Total Category: " . count($categoryIds));
+        $statuses = ['available', 'rented', 'reserved'];
+        $locations = ['Jakarta', 'Bandung', 'Surabaya', 'Yogyakarta', 'Medan'];
+
+        $total = 100000;
+        $batchSize = 5000;
+        $batches = ceil($total / $batchSize);
 
         for ($i = 1; $i <= $batches; $i++) {
-            $this->command->info("➡️  Batch {$i}/{$batches}");
-
             $books = [];
 
             for ($j = 0; $j < $batchSize; $j++) {
@@ -42,6 +36,8 @@ class BookSeeder extends Seeder
                     'author_id' => $authorIds[array_rand($authorIds)],
                     'category_id' => $categoryIds[array_rand($categoryIds)],
                     'published_year' => $faker->year(),
+                    'availability_status' => $statuses[array_rand($statuses)],
+                    'store_location' => $locations[array_rand($locations)],
                     'price' => $faker->numberBetween(10000, 250000),
                     'description' => $faker->optional(0.7)->paragraph(),
                     'created_at' => now(),
@@ -50,13 +46,8 @@ class BookSeeder extends Seeder
             }
 
             DB::table('books')->insert($books);
-            unset($books);
-            gc_collect_cycles();
         }
 
-        $this->command->info("🧽 Membersihkan cache setelah seeding...");
-        Artisan::call('optimize:clear');
-
-        $this->command->info("✅ Selesai seeding 100.000 Books tanpa error!");
+        $this->command->info("✅ Seeder Books selesai, semua kolom terisi dengan benar!");
     }
 }
